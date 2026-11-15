@@ -67,16 +67,38 @@ def extraWords(query, hit):
     """ words of the name and the street of a hit that are not in the address searched - for "Amberg, 92224" the
         place Amberg (none) before the JVA Amberg in the Georg-Hilbenz-Straße (4)
     """
+    name, street = _extraWords(query, hit)
+    return name + street
+
+
+def _extraWords(query, hit):
+    """ (words of the name, words of the street) of a hit that are not in the address searched """
     q = _words(query)
-    h = _words(' '.join(str(hit.get(k) or '') for k in ('name', 'street')))
-    return sum(1 for x in h if not any(_similar(w, x) for w in q))
+    other = lambda k: sum(1 for x in _words(hit.get(k)) if not any(_similar(w, x) for w in q))
+    return other('name'), other('street')
+
+
+def _namesStreet(query, hit):
+    """ the address names the street of the hit - a word of its street (not the house number) in the address """
+    q = _words(query)
+    return any(not x.isdigit() and any(_similar(w, x) for w in q) for x in _words(hit.get('street')))
+
+
+def _orderKey(query, hit):
+    """ the fit to the address, then the other words - of an address without the street of the hit those of the name
+        first: for "Königs Wusterhausen, 15711" the station Königs Wusterhausen (Bahnhofsvorplatz 5) in the centre
+        before the part Deutsch Wusterhausen 3 km away; the words of the street only between hits of the same name
+    """
+    name, street = _extraWords(query, hit)
+    others = (name + street, 0) if _namesStreet(query, hit) else (name, street)
+    return (-round(addressScore(query, hit), 3), *others)
 
 
 def orderHits(query, hits):
     """ the hits that fit the address best first, of equal ones those with the fewest other words in the name and the
         street (the place itself before the buildings in it) - then in the order of the server (relevance, location)
     """
-    keys = [ (-round(addressScore(query, h), 3), extraWords(query, h)) for h in hits ]
+    keys = [ _orderKey(query, h) for h in hits ]
     return [ h for _, h in sorted(enumerate(hits), key=lambda e: keys[e[0]]) ]
 
 

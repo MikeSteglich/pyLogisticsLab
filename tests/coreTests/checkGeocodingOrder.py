@@ -51,6 +51,19 @@ hits = [{'name': 'JVA Amberg', 'street': 'Georg-Hilbenz-Straße', 'postcode': '9
 first = orderHits('Amberg, 92224', hits)[0]
 check('the place before the buildings in it', first['street'] == '', first)
 
+# a place and a postcode without a street: the words of the name count before those of the street - photon has no hit
+# of the town itself; the station in its centre before the part 3 km away (a house number would count as other word)
+hits = [{'name': 'Deutsch Wusterhausen', 'street': '', 'postcode': '15711', 'city': 'Königs Wusterhausen'},
+        {'name': 'Binnenhafen Königs Wusterhausen', 'street': '', 'postcode': '15711', 'city': 'Königs Wusterhausen'},
+        {'name': 'Königs Wusterhausen', 'street': 'Bahnhofsvorplatz 5', 'postcode': '15711', 'city': 'Königs Wusterhausen'}]
+first = orderHits('Königs Wusterhausen, 15711', hits)[0]
+check('without a street: the name first', first['street'] == 'Bahnhofsvorplatz 5', first['name'])
+
+# with the street of the hit in the address its words count as before
+hits = [hit('Hauptstraße 9', name='Bäckerei Schulz'), hit('Hauptstraße 9', name='Wensickendorf')]
+first = orderHits('Hauptstraße 9, Wensickendorf', hits)[0]
+check('with the street: name and street together', first['name'] == 'Wensickendorf', first['name'])
+
 # the address itself before a shop at the address
 hits = [hit('Hauptstraße 9', name='Bäckerei Schulz'), hit('Hauptstraße 9')]
 first = orderHits('Hauptstraße 9, Wensickendorf', hits)[0]
