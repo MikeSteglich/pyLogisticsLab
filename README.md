@@ -149,7 +149,7 @@ All endpoints are `POST` and expect JSON. Unknown fields are rejected with 422.
 | `/v1/results` | status or result for an `id` | – |
 | `/v1/cancel` | cancel a waiting or running problem (`{"id": ...}`); the status changes to `cancelled` shortly afterwards | – |
 | `/v1/matrix` | matrix from coordinates: `matrixMode` `distances` (m), `durations` (s), `costs`, `both` (distances and times) or `all`, optional `sources`, `destinations`, `rounded` and the matrix options (see below) | `matrix` |
-| `/v1/routing` | route via several coordinates | `routing` |
+| `/v1/routing` | route via several coordinates, `travelmode` `car`, `bike`, `foot` or `wheelchair`. Answer: `route` (`[lat, lon]`). If OpenRouteService finds no route to a point (error 2009, e.g. a point on a path with steps in the wheelchair mode), the point is moved to the nearest reachable point within 50 m; the answer then also contains `shifted` with `index`, `coordinates` and `shiftedTo` per moved point | `routing` |
 | `/v1/coordinates` | coordinates `[lat, lon]` for `adresses`, optional `limit` (hits per address, 1–10), `countrycodes` (e.g. `["DE"]`), `near` (`[lat, lon]`, nearby hits first). Answer: `coordinates` (first hit, `null` without a hit) and `hits` (per address a list with `coordinates`, `name`, `street`, `postcode`, `city`, `country`, `countrycode`, `server`) | `geocoding` |
 | `/v1/search`, `/v1/reverse` | hits for an address (`adress`) or address for a coordinate (`coordinate`), `results` is empty without a hit | `geocoding` |
 
@@ -547,6 +547,12 @@ python tests/pyCmpl/checkLibrary.py
 
 ```bash
 python tests/coreTests/checkMatrixService.py
+```
+
+`checkRouteShift.py` checks without OSM servers the moving of a point without a route (ORS error 2009) to a reachable point nearby: destination, start, a point in the middle of several requests and no reachable point within 50 m.
+
+```bash
+python tests/coreTests/checkRouteShift.py
 ```
 
 **Server examples** (`tests/serverExamples/`): a standalone script per problem type and geo service, e.g. `wlpExample.py`, `contPCentreExample.py`, `matrixExample.py`. Address, key, data, submission, polling of the results and output are directly in the code, without a helper module. The scripts are suitable as templates for own clients.

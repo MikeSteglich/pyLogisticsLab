@@ -16,6 +16,7 @@ class RouteHandler:
         
 
         self.__route=None
+        self.__shifted=[]
         self.__httpStatus=200
         self.__message='ok'
         self.__status='ok'
@@ -37,6 +38,7 @@ class RouteHandler:
       
             if status==200:
                 self.__route = osmData.route
+                self.__shifted = osmData.shifted
                 self.__message='route received'
                                 
         except osm.OsmException as e: 
@@ -52,6 +54,10 @@ class RouteHandler:
     def getRoute(self):
         return self.__route
     route = property(getRoute)
+
+    def getShifted(self):
+        return self.__shifted
+    shifted = property(getShifted)
 
     def getStatus(self):
         return self.__status

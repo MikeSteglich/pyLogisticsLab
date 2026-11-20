@@ -190,6 +190,9 @@ class LogisticsLabCore:
         elif service == 'routing':
             h = RouteHandler(request, self.logger)
             content = {'route': h.route}
+            if h.shifted:
+                # points without a route, replaced by a reachable point nearby
+                content['shifted'] = h.shifted
         else:
             h = GeoCodingHandler(request, self.logger, service)
             if service == 'coordinates':
