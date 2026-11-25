@@ -42,10 +42,13 @@ def _words(text):
 
 
 def _similar(a, b):
-    """ similarity of two words 0..1 - numbers and short words (de, an, der) only if equal, below 0.75 none """
+    """ similarity of two words 0..1 - numbers and short words (de, an, der) only if equal, below 0.75 none; a typing
+        error keeps the beginning of the word (Haupstraße - Hauptstraße), other beginnings are other words: the
+        Störstraße is not the "straße" of the Friedrich-Plate-Straße
+    """
     if a == b:
         return 1.0
-    if a.isdigit() or b.isdigit() or min(len(a), len(b)) < 4:
+    if a.isdigit() or b.isdigit() or min(len(a), len(b)) < 4 or a[:3] != b[:3]:
         return 0.0
     r = difflib.SequenceMatcher(None, a, b).ratio()
     return r if r >= 0.75 else 0.0
@@ -79,19 +82,29 @@ def _extraWords(query, hit):
 
 
 def _namesStreet(query, hit):
-    """ the address names the street of the hit - a word of its street (not the house number) in the address """
-    q = _words(query)
+    """ the address names the street of the hit - a word of its street (not the house number) in the address that is
+        not the place of the hit: "Lanke, 16348" does not name the Lanker Dorfstraße in Lanke
+    """
+    place = _words(' '.join(str(hit.get(k) or '') for k in ('name', 'city', '_district')))
+    q = [ w for w in _words(query) if w not in place ]
     return any(not x.isdigit() and any(_similar(w, x) for w in q) for x in _words(hit.get('street')))
 
 
+# features named after a place that are no destination: the motorway exit "Lanke" is not the village Lanke
+_NO_DESTINATION = ('motorway_junction', 'services', 'rest_area')
+
+
 def _orderKey(query, hit):
-    """ the fit to the address, then the other words - of an address without the street of the hit those of the name
-        first: for "Königs Wusterhausen, 15711" the station Königs Wusterhausen (Bahnhofsvorplatz 5) in the centre
-        before the part Deutsch Wusterhausen 3 km away; the words of the street only between hits of the same name
+    """ the fit to the address, then: no motorway exit, the fewest other words, a place (village, town) before other
+        features - of an address without the street of the hit only the words of the name count: for
+        "Königs Wusterhausen, 15711" the station Königs Wusterhausen in the centre before the part Deutsch Wusterhausen
+        3 km away, for "Lanke, 16348" the castle Schloss Lanke (first hit of photon) before the lake Krumme Lanke and
+        not the motorway exit Lanke 1.5 km outside; then the order of the server
     """
     name, street = _extraWords(query, hit)
-    others = (name + street, 0) if _namesStreet(query, hit) else (name, street)
-    return (-round(addressScore(query, hit), 3), *others)
+    others = name + street if _namesStreet(query, hit) else name
+    return (-round(addressScore(query, hit), 3), hit.get('_osmValue') in _NO_DESTINATION, others,
+            not hit.get('_place'))
 
 
 def orderHits(query, hits):
@@ -203,6 +216,8 @@ class Geocoding:
                     hits = orderHits(adr, hits)[:limit]
                     for h in hits:
                         h.pop('_district', None)
+                        h.pop('_osmValue', None)
+                        h.pop('_place', None)
                     self.__hits.append(hits)
                     # no hit: None - (0, 0) would be a valid location in the Atlantic
                     self.__coordinates.append(tuple(hits[0]['coordinates']) if hits else None)
@@ -234,6 +249,8 @@ class Geocoding:
     def __dropDistrict(self):
         for r in self.__results:
             r.pop('_district', None)
+            r.pop('_osmValue', None)
+            r.pop('_place', None)
 
     def __parseResults(self,serverTyp, data):
         if serverTyp=='photon':
@@ -277,6 +294,9 @@ class Geocoding:
                         result['countrycode'] = e['properties'].get('countrycode', '')
                         # the part of the town (Wensickendorf in Oranienburg) - only for the order of the hits
                         result['_district'] = ' '.join(e['properties'].get(k, '') for k in ('district', 'locality'))
+                        # the kind of feature (village, motorway_junction) - only for the order of the hits
+                        result['_osmValue'] = e['properties'].get('osm_value', '')
+                        result['_place'] = e['properties'].get('osm_key') == 'place'
 
                         self.__results.append(result)
 
@@ -321,6 +341,8 @@ class Geocoding:
                         result['countrycode'] = e['address'].get('country_code', '')
 
                         result['addresstype'] = e['addresstype']
+                        result['_osmValue'] = e.get('type', '')
+                        result['_place'] = e.get('category') == 'place'
 
                         self.__results.append(result)
 

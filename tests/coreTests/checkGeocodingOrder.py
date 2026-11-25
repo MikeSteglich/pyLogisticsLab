@@ -47,7 +47,7 @@ check('short words', first['name'] == 'Lützen', first['name'])
 # all hits contain the place and the postcode: the place itself before the buildings in it (photon: JVA first)
 hits = [{'name': 'JVA Amberg', 'street': 'Georg-Hilbenz-Straße', 'postcode': '92224', 'city': 'Amberg'},
         {'name': 'Amberg', 'street': 'An den Gleisen', 'postcode': '92224', 'city': 'Amberg'},
-        {'name': 'Amberg', 'street': '', 'postcode': '92224', 'city': ''}]
+        {'name': 'Amberg', 'street': '', 'postcode': '92224', 'city': '', '_place': True}]
 first = orderHits('Amberg, 92224', hits)[0]
 check('the place before the buildings in it', first['street'] == '', first)
 
@@ -68,6 +68,28 @@ check('with the street: name and street together', first['name'] == 'Wensickendo
 hits = [hit('Hauptstraße 9', name='Bäckerei Schulz'), hit('Hauptstraße 9')]
 first = orderHits('Hauptstraße 9, Wensickendorf', hits)[0]
 check('the address before a shop there', first['name'] == '', first['name'])
+
+# a place and a postcode without a street: the first hit of photon (TH Wildau server: no hit of the village) before the
+# lake Krumme Lanke and the motorway exit named Lanke 1.5 km outside the village
+hits = [{'name': 'Schloss Lanke', 'street': 'Lanker Dorfstraße 10', 'postcode': '16348', 'city': 'Wandlitz', '_district': 'Lanke'},
+        {'name': 'Krumme Lanke', 'street': '', 'postcode': '16348', 'city': 'Wandlitz', '_district': 'Lanke'},
+        {'name': 'Lanker Dorfkirche', 'street': 'Baggerberg 1', 'postcode': '16348', 'city': 'Wandlitz', '_district': 'Lanke'},
+        {'name': 'Lanke', 'street': '', 'postcode': '16348', 'city': 'Wandlitz', '_district': 'Lanke', '_osmValue': 'motorway_junction'}]
+first = orderHits('Lanke, 16348', hits)[0]
+check('not the motorway exit', first['name'] == 'Schloss Lanke', first['name'])
+
+# the village itself (komoot) before all of them
+hits.insert(2, {'name': 'Lanke', 'street': '', 'postcode': '16348', 'city': 'Wandlitz', '_place': True})
+first = orderHits('Lanke, 16348', hits)[0]
+check('the village', first.get('_place') is True, first['name'])
+
+# another street that ends like the street of the address: photon puts Plate first, the EDEKA in Barnstorf has
+# Edeka, Plate and the 2 in its name and street, but the Störstraße is not the "straße" of the Friedrich-Plate-Straße
+hits = [{'name': '', 'street': 'Störstraße 2', 'postcode': '19086', 'city': 'Plate', '_district': 'Peckatel'},
+        {'name': 'Konsum', 'street': 'Störstraße 2', 'postcode': '19086', 'city': 'Plate', '_district': 'Peckatel'},
+        {'name': 'EDEKA Kruber', 'street': 'Friedrich-Plate-Straße 2', 'postcode': '49406', 'city': 'Barnstorf', '_district': 'Barnstorf'}]
+first = orderHits('Edeka, Plate, Störstraße 2, Germany', hits)[0]
+check('not another street with the same ending', first['city'] == 'Plate', first['city'])
 
 check('score of the exact address', addressScore('Hauptstraße 9, Wensickendorf', hit('Hauptstraße 9')) == 1.0)
 check('no words', addressScore('', hit('Hauptstraße 9')) == 0.0)
