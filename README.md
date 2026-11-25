@@ -229,9 +229,10 @@ If `docs: True` is set, the full description of all fields is available under `/
 
 ### Access with API keys
 
-Every request needs the header `X-API-Key`. The keys are managed by `manageKeys.py` in the server directory:
+Every request needs the header `X-API-Key`. The keys are managed by `manageKeys.py` in the server directory, with the Python environment in which pyLogisticsLab is installed:
 
 ```bash
+cd logisticsLabServer
 python manageKeys.py add DSS-WS2026 --expires 2027-03-31 --allowed tsp,tpp --maxOpenProblems 3
 python manageKeys.py list
 python manageKeys.py disable DSS-WS2026     # block
@@ -239,6 +240,11 @@ python manageKeys.py enable DSS-WS2026
 python manageKeys.py remove DSS-WS2026
 ```
 
+- On a server set up with `setupServer.sh` of LogisticsLabApp the keys are in `/etc/logisticsLab` and belong to the user `loglab`:
+  ```bash
+  sudo -u loglab LOGLAB_CONF_DIR=/etc/logisticsLab /opt/logisticslab/venv/bin/python \
+       /opt/logisticslab/src/pyLogisticsLab/logisticsLabServer/manageKeys.py add DSS-WS2026 --expires 2027-03-31
+  ```
 - `add` shows the key **only once**. `apiKeys.yml` contains only its SHA-256 hash. The file is created with permissions `600` and is not versioned.
 - The server reloads `apiKeys.yml` automatically when it changes. Blocking and new keys therefore take effect without a restart.
 - A key belongs to a name, e.g. a course or a person. The name appears in the log, and only the key that submitted a problem can fetch its result.
