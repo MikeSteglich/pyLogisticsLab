@@ -1,5 +1,5 @@
-#server main configuraion file 
-#main_configuration: https://nextcloud.th-wildau.de/nextcloud/index.php/s/6gGHDtbpYrT7BZF/download/logisticsLabMain.yml
+#server main configuration file - its servers replace the ones below; they apply if it cannot be loaded
+main_configuration: https://nextcloud.th-wildau.de/nextcloud/index.php/s/6gGHDtbpYrT7BZF/download/logisticsLabMain.yml
 
 #if main_configuration is not available then:
 servers:

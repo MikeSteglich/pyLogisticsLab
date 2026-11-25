@@ -72,6 +72,7 @@ The paths to the solvers in `bin/cmpl.opt` are relative to `bin/` (`../Thirdpart
 | `confs/apiKeys.yml` | no | API keys of the server (hashes only), created by `manageKeys.py`. Template for reference: `confs/apiKeys.example.yml` |
 | `checkserver/checkServer.opt` | no | mail access of the server monitoring, template `checkserver/checkServer.example.opt` |
 
+- **Main configuration:** `logisticsLab.yml` names a central file with `main_configuration` (on the Nextcloud of TH Wildau). On each start its `servers` replace those of the local file, so the OSM servers of all installations can be changed in one place. If it cannot be loaded (timeout 3 s connect, 10 s read), the local `servers` apply. The log `logisticsLab.log` shows `loaded from mainConfig` or `local`. A `logisticsLab.local.yml` needs its own `main_configuration` line, as in the template.
 - **Other locations:** `LOGLAB_CONF_DIR` sets the configuration directory, `LOGLAB_LOG_DIR` the log directory, e.g. `/etc/logisticsLab` and `/var/log/logisticsLab` on the Linux server. Single files can be changed in `logisticsLabServer.yml` (`apiKeyFile`, `logPath`, `osmConfigFile`) or with `--osmConfig` and `--logPath`.
 
 ## Library
