@@ -101,6 +101,8 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 For development `fastapi dev main.py` also works (reloads on changes). `fastapi dev` is not meant for production.
 
+**Installation on a Linux server:** The script `deploy/setupServer.sh` in [LogisticsLabApp](https://github.com/MikeSteglich/LogisticsLabApp) sets up this server together with the web app of LogisticsLab Studio (nginx, systemd, certificate, API keys). See [deploy/README.md](https://github.com/MikeSteglich/LogisticsLabApp/blob/main/deploy/README.md) (in German).
+
 ### Course of a request
 
 Optimisation problems run asynchronously. The client submits the problem, gets an `id` and polls the result until the status is `solution`, `noSolution`, `error` or `cancelled`. Each problem is solved in a solver process of its own, so it can be cancelled via `/v1/cancel`, even while it is running.
