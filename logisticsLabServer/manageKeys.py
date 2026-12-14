@@ -1,6 +1,6 @@
 """ manages the api keys of the LogisticsLab server
 
-    python manageKeys.py add NAME [--expires 2027-03-31] [--allowed tsp,tpp] [--maxOpenProblems 3]
+    python manageKeys.py add NAME [--expires 2027-03-31] [--allowed tsp,tpp] [--maxOpenProblems 3] [--maxRequestsPerDay 500]
     python manageKeys.py list
     python manageKeys.py disable NAME
     python manageKeys.py enable NAME
@@ -58,6 +58,8 @@ def add(args):
         entry['allowed'] = [s.strip() for s in args.allowed.split(',')]
     if args.maxOpenProblems:
         entry['maxOpenProblems'] = args.maxOpenProblems
+    if args.maxRequestsPerDay is not None:
+        entry['maxRequestsPerDay'] = args.maxRequestsPerDay
 
     ApiKey(entry, 0)    # checks the entry
     entries.append(entry)
@@ -71,7 +73,8 @@ def listKeys(args):
         k = ApiKey(e, 0)
         state = 'valid' if k.isValid() else ('disabled' if k.disabled else 'expired')
         print(f"{k.name:25} {state:9} expires: {str(k.expires or '-'):10}  allowed: {','.join(k.allowed)}"
-              + (f"  maxOpenProblems: {e['maxOpenProblems']}" if 'maxOpenProblems' in e else ''))
+              + (f"  maxOpenProblems: {e['maxOpenProblems']}" if 'maxOpenProblems' in e else '')
+              + (f"  maxRequestsPerDay: {e['maxRequestsPerDay']}" if 'maxRequestsPerDay' in e else ''))
 
 def setDisabled(args, disabled):
     entries = readKeys(args.keyFile)
@@ -95,6 +98,7 @@ p.add_argument('name')
 p.add_argument('--expires', help='last valid day, e.g. 2027-03-31')
 p.add_argument('--allowed', help=f"comma separated list of {','.join(SERVICES)} (default: all)")
 p.add_argument('--maxOpenProblems', type=int, help='default: maxOpenProblemsPerKey of the server config')
+p.add_argument('--maxRequestsPerDay', type=int, help='requests per day for problems and geo services (default: no limit)')
 p.set_defaults(func=add)
 
 sub.add_parser('list', help='lists all keys').set_defaults(func=listKeys)

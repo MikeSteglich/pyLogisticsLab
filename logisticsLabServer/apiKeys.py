@@ -29,6 +29,8 @@ class ApiKey:
         expires          optional date, the key is invalid after this day
         allowed          optional list of services, default: all services
         maxOpenProblems  optional maximum number of waiting or running problems
+        maxRequestsPerDay optional maximum number of requests per day that use a service (problems and geo services),
+                         default: no limit
         disabled         optional, True blocks the key
     """
     def __init__(self, entry, defaultMaxOpenProblems):
@@ -48,6 +50,9 @@ class ApiKey:
                 raise LogLabServerException(f'wrong service {s} for api key {self.name}')
 
         self.maxOpenProblems = int(entry.get('maxOpenProblems', defaultMaxOpenProblems))
+        self.maxRequestsPerDay = int(entry['maxRequestsPerDay']) if entry.get('maxRequestsPerDay') is not None else None
+        if self.maxRequestsPerDay is not None and self.maxRequestsPerDay < 1:
+            raise LogLabServerException(f'wrong maxRequestsPerDay for api key {self.name}')
         self.disabled = bool(entry.get('disabled', False))
 
     def isValid(self):
@@ -102,3 +107,27 @@ class ApiKeyStore:
                 # a broken key file must not stop the server - the last valid keys are used
                 self.__logger.error('auth', f'cannot reload api key file - {e}')
         return self.__keys.get(hashKey(key))
+
+
+class RequestCounter:
+    """ counts the requests of each key per day - in the memory of the process, a restart of the server sets the
+        counters back. The counters belong to the name of a key, so a reload of the key file keeps them. """
+
+    def __init__(self):
+        self.__day = None
+        self.__counts = {}
+        self.__lock = threading.Lock()
+
+    def count(self, apiKey):
+        """ counts a request of the key - raises 429 if the key has already reached its limit for today """
+        if apiKey.maxRequestsPerDay is None:
+            return
+        with self.__lock:
+            today = datetime.date.today()
+            if today != self.__day:
+                self.__day = today
+                self.__counts = {}
+            n = self.__counts.get(apiKey.name, 0)
+            if n >= apiKey.maxRequestsPerDay:
+                raise LogLabLimitException(f'api key {apiKey.name} has reached its limit of {apiKey.maxRequestsPerDay} requests per day', 429)
+            self.__counts[apiKey.name] = n + 1

@@ -73,6 +73,9 @@ apiKeyHeader = APIKeyHeader(name='X-API-Key', auto_error=False)
 # used for all requests if authentication is disabled
 anonymousKey = ApiKey({'name': 'anonymous', 'hash': '-'}, conf['maxOpenProblemsPerKey'])
 
+# requests per day of the keys with maxRequestsPerDay
+requestCounter = RequestCounter()
+
 def authenticate(key):
     if keyStore is None:
         return anonymousKey
@@ -86,8 +89,10 @@ def authenticate(key):
     return apiKey
 
 def checkAllowed(apiKey, service):
+    """ checks the right to use a service and counts the request for maxRequestsPerDay """
     if not apiKey.isAllowed(service):
         raise LogLabLimitException(f'api key {apiKey.name} is not allowed to use {service}', 403)
+    requestCounter.count(apiKey)
 
 def requireService(service=None):
     """ dependency: checks the api key and the right to use the service, returns the ApiKey """
@@ -224,6 +229,8 @@ async def scenarioApi(request: Request, apiKey: ApiKey = Security(requireService
                  and (body.get('problem') is None or p.get('name') == body.get('problem')) ]
     if problems:
         checkAllowed(apiKey, problems[0].get('type'))
+    else:
+        requestCounter.count(apiKey)
     try:
         id = core.submitScenario(body, owner=apiKey.name, maxOpenProblems=apiKey.maxOpenProblems)
     except LogLabCoreException as e:

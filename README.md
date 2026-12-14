@@ -235,6 +235,7 @@ Every request needs the header `X-API-Key`. The keys are managed by `manageKeys.
 ```bash
 cd logisticsLabServer
 python manageKeys.py add DSS-WS2026 --expires 2027-03-31 --allowed tsp,tpp --maxOpenProblems 3
+python manageKeys.py add Demo --allowed tsp,wlp,vrp,matrix,routing,geocoding --maxRequestsPerDay 1000
 python manageKeys.py list
 python manageKeys.py disable DSS-WS2026     # block
 python manageKeys.py enable DSS-WS2026
@@ -250,6 +251,7 @@ python manageKeys.py remove DSS-WS2026
 - The server reloads `apiKeys.yml` automatically when it changes. Blocking and new keys therefore take effect without a restart.
 - A key belongs to a name, e.g. a course or a person. The name appears in the log, and only the key that submitted a problem can fetch its result.
 - Without `--allowed` a key may use all services: the problem types (`tsp`, `tpp`, `wlp`, `pmedian`, `pcentre`, `contpmedian`, `contpcentre`, `scp`, `mcp`, `cpp`, `vrp`, `mincostflow`, `maxflow`, `multicommodity`, `multimodal`, `multistagewlp`) and `matrix`, `routing`, `geocoding`. Keys with their own `--allowed` list do not get new services automatically.
+- `--maxRequestsPerDay` limits the requests of a key per day, e.g. for a common demo key without expiry date. Every request to a problem type or a geo service (`matrix`, `routing`, `coordinates`, `search`, `reverse`) counts, also one rejected because of `maxOpenProblems` or wrong data. `/results`, `/cancel`, `/convert` and `/coveringRadius` do not count. LogisticsLab Studio fetches the road course of a solution with one `routing` request per edge, so the limit should leave room for that. The counters are kept in the memory of the server, they start again at midnight and after a restart. Without `--maxRequestsPerDay` there is no limit.
 - With `authentication: False` the server is open without a key. This is only meant for local development.
 
 ### Responses on rejection
@@ -259,7 +261,7 @@ python manageKeys.py remove DSS-WS2026
 | 401 | key missing, wrong, expired or blocked |
 | 403 | key may not use this service |
 | 422 | request does not match the schema (field missing, wrong type, unknown field) |
-| 429 | key already has `maxOpenProblems` waiting or running problems – fetch results first |
+| 429 | key already has `maxOpenProblems` waiting or running problems – fetch results first; or key has reached `maxRequestsPerDay` – again tomorrow |
 | 503 | queue is full (`maxQueueSize`) – try again later |
 | 400 | data do not fit (e.g. wrong matrix size) or `id` unknown |
 | 404 | problem was solved but has no feasible solution (`noSolution`) |
