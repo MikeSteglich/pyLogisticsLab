@@ -44,6 +44,8 @@ PYTHON_BUILD = "20261013"
 PYTHON_URL = ("https://github.com/astral-sh/python-build-standalone/releases/download/"
               "{build}/cpython-{ver}+{build}-{triple}-install_only_stripped.tar.gz")
 
+CMPL_BRANCH = "master"                  # Main-Branch von Cmpl2 - nur er kommt in die Distributionen
+
 PACKAGES = ["pyLogisticsLab", "logisticsLabCore", "logisticsLabCli", "osm_data"]
 PACKAGE_FILES = ("*.py", "*.cmpl")
 SERVER_DIR = "logisticsLabServer"      # kein Paket - die Module importieren sich direkt
@@ -230,13 +232,39 @@ def copy_project(t, stage, runtime, py):
 
 # ---------------------------------------------------------------- 4. CMPL
 
+def cmpl_source(src):
+    """Quellen von CMPL - immer der Branch CMPL_BRANCH, nie ein Entwicklungsbranch (z.B. DevCmpl3).
+    Ist im Repository ein anderer Branch ausgecheckt, wird CMPL_BRANCH nach dist/cache/ geklont;
+    das Repository selbst bleibt unveraendert."""
+    src = Path(src).resolve()
+    if not (src / ".git").exists():
+        return src                      # kein Git-Repository, z.B. ausgepackte Quellen
+    branch = subprocess.run(["git", "-C", src, "branch", "--show-current"],
+                            capture_output=True, text=True, check=True).stdout.strip()
+    if branch == CMPL_BRANCH:
+        return src
+    if subprocess.run(["git", "-C", src, "rev-parse", "-q", "--verify", f"refs/heads/{CMPL_BRANCH}"],
+                      capture_output=True).returncode:
+        raise BuildError(f"{src}: Branch {CMPL_BRANCH} fehlt (ausgecheckt: {branch or 'kein Branch'})")
+    log(f"{src.name}: ausgecheckt ist {branch or 'kein Branch'} - gebaut wird {CMPL_BRANCH}")
+    clone = DISTDIR / "cache" / f"{src.name}-{CMPL_BRANCH}"
+    if clone.exists():
+        shutil.rmtree(clone)
+    clone.parent.mkdir(parents=True, exist_ok=True)
+    run(["git", "clone", "-q", "--single-branch", "--branch", CMPL_BRANCH, src, clone])
+    # das schon geladene bzw. gebaute HiGHS uebernehmen
+    if (src / "dist" / "cache").is_dir():
+        shutil.copytree(src / "dist" / "cache", clone / "dist" / "cache", symlinks=True, dirs_exist_ok=True)
+    return clone
+
+
 def build_cmpl(t, stage, args):
     target = stage / "cmpl"
     if args.cmpl:
         log(f"CMPL-Kern aus {args.cmpl}")
         shutil.copytree(args.cmpl, target, symlinks=True)
     else:
-        builder = Path(args.cmpl_src) / "dist" / "buildDist.py"
+        builder = cmpl_source(args.cmpl_src) / "dist" / "buildDist.py"
         if not builder.exists():
             raise BuildError(f"CMPL-Build-Tool nicht gefunden: {builder} (--cmpl-src oder --cmpl)")
         log(f"CMPL-Kern bauen mit {builder}")
@@ -654,7 +682,7 @@ def main():
     ap.add_argument("--pycmpl", default=None, metavar="SPEC|DIR",
                     help="pyCmpl: pip-Angabe oder lokales Repository (Default: Zeile aus requirements.txt)")
     ap.add_argument("--cmpl-src", default=str(PROJECTS / "Cmpl2"), metavar="DIR",
-                    help="Cmpl2-Repository mit dist/buildDist.py (Default: %(default)s)")
+                    help=f"Cmpl2-Repository, gebaut wird der Branch {CMPL_BRANCH} (Default: %(default)s)")
     ap.add_argument("--cmpl", metavar="DIR",
                     help="fertigen CMPL-Kern verwenden (bin/cmpl, Thirdparty/Highs) statt ihn zu bauen")
     ap.add_argument("--highs-version", default="1.15.1", help="HiGHS-Release (Default: %(default)s)")

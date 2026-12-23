@@ -218,7 +218,7 @@ def main(program="stdio"):
     ap.add_argument("--pycmpl", default=None, metavar="SPEC|DIR",
                     help="pyCmpl: pip-Angabe oder lokales Repository (Default: Zeile aus requirements.txt)")
     ap.add_argument("--cmpl-src", default=str(bd.PROJECTS / "Cmpl2"), metavar="DIR",
-                    help="Cmpl2-Repository mit dist/buildDist.py (Default: %(default)s)")
+                    help=f"Cmpl2-Repository, gebaut wird der Branch {bd.CMPL_BRANCH} (Default: %(default)s)")
     ap.add_argument("--cmpl", metavar="DIR", help="fertigen CMPL-Kern verwenden statt ihn zu bauen")
     ap.add_argument("--highs-version", default="1.15.1", help="HiGHS-Release (Default: %(default)s)")
     ap.add_argument("--sign", metavar="IDENTITY",
